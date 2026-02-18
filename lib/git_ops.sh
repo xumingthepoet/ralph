@@ -7,7 +7,48 @@ git_require_repo() {
     ralph_die "Target directory is not a git repository: $PROJECT_ROOT"
 }
 
+git_has_repo() {
+  git -C "$PROJECT_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1
+}
+
+git_ensure_harness_ignore() {
+  local ignore_file="$PROJECT_GITIGNORE_FILE"
+  local rule=".ralph/"
+
+  if [[ -f "$ignore_file" ]] && grep -Fxq "$rule" "$ignore_file"; then
+    return 0
+  fi
+
+  if [[ ! -f "$ignore_file" ]]; then
+    printf '%s\n' "$rule" > "$ignore_file"
+    ralph_log "INFO" "Created .gitignore with '$rule'"
+    return 0
+  fi
+
+  if [[ -s "$ignore_file" ]]; then
+    printf '\n' >> "$ignore_file"
+  fi
+  printf '%s\n' "$rule" >> "$ignore_file"
+  ralph_log "INFO" "Added '$rule' to .gitignore"
+}
+
+git_bootstrap_repo_for_init() {
+  if git_has_repo; then
+    git_ensure_harness_ignore
+    return 0
+  fi
+
+  ralph_log "INFO" "Target is not a git repository. Initializing git at $PROJECT_ROOT"
+  git -C "$PROJECT_ROOT" init >/dev/null
+  git_ensure_harness_ignore
+}
+
 git_default_base_branch() {
+  if ! git -C "$PROJECT_ROOT" rev-parse --verify HEAD >/dev/null 2>&1; then
+    echo ""
+    return
+  fi
+
   if git -C "$PROJECT_ROOT" show-ref --verify --quiet refs/heads/main; then
     echo "main"
     return
@@ -62,7 +103,9 @@ git_require_clean_start() {
 
 git_reset_clean_workspace() {
   ralph_log "INFO" "Resetting workspace to clean HEAD"
-  git -C "$PROJECT_ROOT" reset --hard HEAD >/dev/null
+  if git -C "$PROJECT_ROOT" rev-parse --verify HEAD >/dev/null 2>&1; then
+    git -C "$PROJECT_ROOT" reset --hard HEAD >/dev/null
+  fi
   git -C "$PROJECT_ROOT" clean -fd \
     -e "$JOBS_FILE_PATHSPEC" \
     -e "$TASKS_MD_FILE_PATHSPEC" \
@@ -83,7 +126,7 @@ git_stage_for_worker_commit() {
 }
 
 git_stage_for_jobs_commit() {
-  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC"
+  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
 }
 
 git_stage_for_learning_commit() {

@@ -26,6 +26,10 @@ chmod +x ./.ralph/ralph-mode.sh
 ./.ralph/ralph-mode.sh validate
 ```
 
+`init` bootstrap behavior:
+- If target project root is not a git repository, `init` will run `git init` automatically.
+- It also ensures project-root `.gitignore` includes `.ralph/`.
+
 Options:
 - `--max-iterations N` (default `1000`)
 - `--max-retries N` (default `3`)

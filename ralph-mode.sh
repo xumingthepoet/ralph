@@ -201,7 +201,7 @@ initialize_jobs() {
   git_checkout_or_create_branch "$branch"
   ensure_agents_file || true
 
-  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$AGENTS_FILE_PATHSPEC"
+  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$AGENTS_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
   git_commit_if_staged "chore(tasks): initialize plan and baseline guidance" || true
 
   state_init "running"
@@ -487,6 +487,8 @@ cmd_init() {
     esac
   done
 
+  ralph_init_env
+  git_bootstrap_repo_for_init
   ensure_baseline "$backend"
 
   if [[ -n "$requirements" && -n "$prompt_text" ]]; then
