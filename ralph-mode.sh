@@ -489,9 +489,30 @@ cmd_init() {
     esac
   fi
 
-  ensure_runtime_files
+  local created_agents=0
+  local created_claude=0
+  if ensure_agents_file; then
+    created_agents=1
+  fi
+  if ensure_claude_file; then
+    created_claude=1
+  fi
   state_init "idle"
   state_set_current_job ""
+
+  git -C "$PROJECT_ROOT" add \
+    "$PROJECT_GITIGNORE_PATHSPEC" \
+    "$JOBS_FILE_PATHSPEC" \
+    "$RUN_STATE_FILE_PATHSPEC" \
+    "$AGENTS_FILE_PATHSPEC" \
+    "$CLAUDE_FILE_PATHSPEC"
+
+  if git_commit_if_staged "chore(init): bootstrap project files"; then
+    ralph_log "INFO" "Init commit created"
+  else
+    ralph_log "INFO" "Init had no file changes to commit"
+  fi
+
   ralph_log "INFO" "Init finished. No AI task generation was run."
 }
 
