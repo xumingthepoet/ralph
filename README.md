@@ -34,7 +34,7 @@ Command behavior:
 
 `init` bootstrap behavior:
 - If target project root is not a git repository, `init` will run `git init` automatically.
-- It also ensures project-root `.gitignore` includes `.ralph/`.
+- It also ensures project-root `.gitignore` includes `.ralph/` and `.ralph-logs/`.
 
 Options:
 - `--max-iterations N` (default `1000`)
@@ -57,10 +57,10 @@ Environment overrides:
 ## State Files
 
 - `TASKS.json`: canonical job list and `passes` state
-- `TASKS.md`: readable task checklist snapshot
 - `AGENTS.md`: reusable guidance memory for learning hooks
+- `CLAUDE.md`: symlink to `AGENTS.md` for tool compatibility
 - `RUN_STATE.json`: runtime iteration/retry state
-- `RALPH_LOGS/*.log`: phase output logs
+- `.ralph-logs/*`: phase logs and temporary runtime files
 
 ## Strict Contracts
 

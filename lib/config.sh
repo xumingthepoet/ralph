@@ -16,11 +16,11 @@ TESTS_DIR="$RALPH_DIR/tests"
 
 RUNTIME_ROOT="${RALPH_RUNTIME_ROOT:-$PROJECT_ROOT}"
 JOBS_FILE="${RALPH_TASKS_FILE:-$RUNTIME_ROOT/TASKS.json}"
-TASKS_MD_FILE="${RALPH_TASKS_MD_FILE:-$RUNTIME_ROOT/TASKS.md}"
 RUN_STATE_FILE="${RALPH_RUN_STATE_FILE:-$RUNTIME_ROOT/RUN_STATE.json}"
 AGENTS_FILE="${RALPH_AGENTS_FILE:-$RUNTIME_ROOT/AGENTS.md}"
-LOGS_DIR="${RALPH_LOGS_DIR:-$RUNTIME_ROOT/RALPH_LOGS}"
-TMP_DIR="${RALPH_TMP_DIR:-$RUNTIME_ROOT/.ralph-tmp}"
+CLAUDE_FILE="${RALPH_CLAUDE_FILE:-$RUNTIME_ROOT/CLAUDE.md}"
+LOGS_DIR="${RALPH_LOGS_DIR:-$RUNTIME_ROOT/.ralph-logs}"
+TMP_DIR="${RALPH_TMP_DIR:-$LOGS_DIR}"
 
 LEGACY_STATE_DIR="$RALPH_DIR/state"
 LEGACY_JOBS_FILE="$LEGACY_STATE_DIR/jobs.json"
@@ -36,9 +36,9 @@ ralph_pathspec() {
 }
 
 JOBS_FILE_PATHSPEC="$(ralph_pathspec "$JOBS_FILE")"
-TASKS_MD_FILE_PATHSPEC="$(ralph_pathspec "$TASKS_MD_FILE")"
 RUN_STATE_FILE_PATHSPEC="$(ralph_pathspec "$RUN_STATE_FILE")"
 AGENTS_FILE_PATHSPEC="$(ralph_pathspec "$AGENTS_FILE")"
+CLAUDE_FILE_PATHSPEC="$(ralph_pathspec "$CLAUDE_FILE")"
 LOGS_DIR_PATHSPEC="$(ralph_pathspec "$LOGS_DIR")"
 TMP_DIR_PATHSPEC="$(ralph_pathspec "$TMP_DIR")"
 PROJECT_GITIGNORE_FILE="$PROJECT_ROOT/.gitignore"
@@ -76,15 +76,6 @@ ralph_init_env() {
   "jobs": []
 }
 JSON
-  fi
-
-  if [[ ! -f "$TASKS_MD_FILE" ]]; then
-    cat > "$TASKS_MD_FILE" <<'MD'
-# Tasks
-
-Task plan not initialized yet. Run:
-`./.ralph/ralph-mode.sh build --requirements <path> --backend <backend>`
-MD
   fi
 
   if [[ ! -f "$RUN_STATE_FILE" ]]; then

@@ -66,27 +66,6 @@ jobs_mark_passed() {
   mv "$tmp" "$file"
 }
 
-jobs_write_task_list_markdown() {
-  local file="${1:-$JOBS_FILE}"
-  local out_file="${2:-$TASKS_MD_FILE}"
-
-  jq -r '
-    "# Tasks",
-    "",
-    "- Project: " + .project,
-    "- Description: " + .description,
-    "",
-    "## Jobs",
-    (.jobs | sort_by(.priority)[] |
-      "- [" + (if .passes then "x" else " " end) + "] " + .id + " (P" + (.priority | tostring) + ") " + .title,
-      "  - category: " + .category,
-      "  - description: " + .description,
-      "  - steps: " + (.steps | join("; ")),
-      "  - notes: " + (if (.notes | length) > 0 then .notes else "-" end)
-    )
-  ' "$file" > "$out_file"
-}
-
 jobs_validate_mutation() {
   local before_file="$1"
   local after_file="$2"

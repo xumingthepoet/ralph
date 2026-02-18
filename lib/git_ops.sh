@@ -13,23 +13,32 @@ git_has_repo() {
 
 git_ensure_harness_ignore() {
   local ignore_file="$PROJECT_GITIGNORE_FILE"
-  local rule=".ralph/"
-
-  if [[ -f "$ignore_file" ]] && grep -Fxq "$rule" "$ignore_file"; then
-    return 0
-  fi
+  local rules=(".ralph/" ".ralph-logs/")
+  local created=0
+  local added_any=0
+  local rule
 
   if [[ ! -f "$ignore_file" ]]; then
-    printf '%s\n' "$rule" > "$ignore_file"
-    ralph_log "INFO" "Created .gitignore with '$rule'"
-    return 0
+    : > "$ignore_file"
+    created=1
   fi
 
-  if [[ -s "$ignore_file" ]]; then
-    printf '\n' >> "$ignore_file"
+  for rule in "${rules[@]}"; do
+    if grep -Fxq "$rule" "$ignore_file"; then
+      continue
+    fi
+    if [[ -s "$ignore_file" ]]; then
+      printf '\n' >> "$ignore_file"
+    fi
+    printf '%s\n' "$rule" >> "$ignore_file"
+    added_any=1
+  done
+
+  if (( created == 1 )); then
+    ralph_log "INFO" "Created .gitignore with runtime ignore rules"
+  elif (( added_any == 1 )); then
+    ralph_log "INFO" "Updated .gitignore with runtime ignore rules"
   fi
-  printf '%s\n' "$rule" >> "$ignore_file"
-  ralph_log "INFO" "Added '$rule' to .gitignore"
 }
 
 git_bootstrap_repo_for_init() {
@@ -103,7 +112,6 @@ git_reset_clean_workspace() {
   fi
   git -C "$PROJECT_ROOT" clean -fd \
     -e "$JOBS_FILE_PATHSPEC" \
-    -e "$TASKS_MD_FILE_PATHSPEC" \
     -e "$RUN_STATE_FILE_PATHSPEC" \
     -e "$AGENTS_FILE_PATHSPEC" \
     -e "${LOGS_DIR_PATHSPEC}/" \
@@ -114,14 +122,13 @@ git_stage_for_worker_commit() {
   git -C "$PROJECT_ROOT" add -A
   git -C "$PROJECT_ROOT" reset -q HEAD -- \
     "$JOBS_FILE_PATHSPEC" \
-    "$TASKS_MD_FILE_PATHSPEC" \
     "$RUN_STATE_FILE_PATHSPEC" \
     "${LOGS_DIR_PATHSPEC}" \
     "${TMP_DIR_PATHSPEC}" || true
 }
 
 git_stage_for_jobs_commit() {
-  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
+  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
 }
 
 git_stage_for_learning_commit() {

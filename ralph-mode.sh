@@ -75,8 +75,8 @@ run_validate() {
     ok=0
   fi
 
-  if [[ ! -f "$TASKS_MD_FILE" ]]; then
-    echo "Missing task list markdown at $TASKS_MD_FILE"
+  if [[ ! -L "$CLAUDE_FILE" ]]; then
+    echo "Missing CLAUDE.md symlink at $CLAUDE_FILE"
     ok=0
   fi
 
@@ -108,8 +108,8 @@ Ralph status
 - Progress: $((total - pending))/$total passed
 - Pending jobs: $pending
 - Tasks JSON: $JOBS_FILE
-- Tasks Markdown: $TASKS_MD_FILE
 - AGENTS file: $AGENTS_FILE
+- CLAUDE file: $CLAUDE_FILE
 - Run state file: $RUN_STATE_FILE
 - Log file: $RALPH_LOG_FILE
 STATUS
@@ -117,13 +117,13 @@ STATUS
 
 write_default_agents_file() {
   cat > "$AGENTS_FILE" <<'MD'
-# AGENTS.md
+# Guidance
 
 ## Execution Guidance
 - Follow TASKS.json as the source of truth for pending/complete jobs.
 - Complete one job per iteration.
-- Worker phase must not edit AGENTS.md.
-- Learning phase may update AGENTS.md only with reusable, actionable guidance.
+- Worker phase must not edit this file.
+- Learning phase may update this file only with reusable, actionable guidance.
 MD
 }
 
@@ -136,25 +136,45 @@ ensure_agents_file() {
   return 0
 }
 
-sync_tasks_markdown() {
-  jobs_write_task_list_markdown "$JOBS_FILE" "$TASKS_MD_FILE"
+ensure_claude_file() {
+  local target_name
+  target_name="$(basename "$AGENTS_FILE")"
+
+  if [[ -L "$CLAUDE_FILE" ]]; then
+    local link_target
+    link_target="$(readlink "$CLAUDE_FILE" || true)"
+    if [[ "$link_target" == "$target_name" ]]; then
+      return 1
+    fi
+    rm -f "$CLAUDE_FILE"
+    ln -s "$target_name" "$CLAUDE_FILE"
+    ralph_log "INFO" "Updated CLAUDE.md symlink to $target_name"
+    return 0
+  fi
+
+  if [[ -e "$CLAUDE_FILE" ]]; then
+    ralph_log "WARN" "CLAUDE.md exists and is not a symlink; leaving existing file"
+    return 1
+  fi
+
+  ln -s "$target_name" "$CLAUDE_FILE"
+  ralph_log "INFO" "Created CLAUDE.md symlink to $target_name"
+  return 0
 }
 
 ensure_runtime_files() {
   local created_agents=0
+  local created_claude=0
   if ensure_agents_file; then
     created_agents=1
   fi
 
-  if jobs_validate_structure "$JOBS_FILE"; then
-    if [[ ! -f "$TASKS_MD_FILE" ]]; then
-      sync_tasks_markdown
-      ralph_log "INFO" "Created task list markdown at $TASKS_MD_FILE"
-    fi
+  if ensure_claude_file; then
+    created_claude=1
   fi
 
-  if (( created_agents == 1 )); then
-    git -C "$PROJECT_ROOT" add "$AGENTS_FILE_PATHSPEC"
+  if (( created_agents == 1 || created_claude == 1 )); then
+    git -C "$PROJECT_ROOT" add "$AGENTS_FILE_PATHSPEC" "$CLAUDE_FILE_PATHSPEC"
     git_commit_if_staged "docs(agents): add baseline execution guidance" || true
   fi
 }
@@ -193,11 +213,10 @@ initialize_jobs() {
   fi
 
   cp "$candidate_jobs" "$JOBS_FILE"
-  sync_tasks_markdown
 
-  ensure_agents_file || true
+  ensure_runtime_files
 
-  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$AGENTS_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
+  git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$AGENTS_FILE_PATHSPEC" "$CLAUDE_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"
   git_commit_if_staged "chore(tasks): initialize plan and baseline guidance" || true
 
   state_init "running"
@@ -379,7 +398,6 @@ run_worker_for_job() {
     fi
 
     jobs_mark_passed "$JOBS_FILE" "$job_id"
-    sync_tasks_markdown
     git_stage_for_jobs_commit
     git_commit_if_staged "chore(tasks): mark $job_id passed" || true
     state_set_last_commit "$(git_current_head)"
@@ -471,7 +489,7 @@ cmd_init() {
     esac
   fi
 
-  ensure_agents_file || true
+  ensure_runtime_files
   state_init "idle"
   state_set_current_job ""
   ralph_log "INFO" "Init finished. No AI task generation was run."
