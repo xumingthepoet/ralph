@@ -42,12 +42,10 @@ Important:
 
 Supported values:
 - `claude`
-- `amp`
 - `codex`
 
 Environment overrides:
 - `RALPH_CLAUDE_CMD`
-- `RALPH_AMP_CMD`
 - `RALPH_CODEX_CMD`
 
 ## State Files

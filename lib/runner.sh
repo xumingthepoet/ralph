@@ -12,13 +12,13 @@ runner_adapter_path() {
 runner_validate_backend() {
   local backend="$1"
   case "$backend" in
-    claude|amp|codex)
+    claude|codex)
       ;;
     mock)
       [[ "${RALPH_ENABLE_MOCK_BACKEND:-0}" == "1" ]] || ralph_die "mock backend is test-only. Set RALPH_ENABLE_MOCK_BACKEND=1"
       ;;
     *)
-      ralph_die "Unsupported backend '$backend'. Use claude, amp, or codex."
+      ralph_die "Unsupported backend '$backend'. Use claude or codex."
       ;;
   esac
 }

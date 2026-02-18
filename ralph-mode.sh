@@ -21,9 +21,9 @@ source "$RALPH_DIR/lib/learning_guard.sh"
 usage() {
   cat <<'USAGE'
 Usage:
-  ./.ralph/ralph-mode.sh init --backend <claude|amp|codex> [--requirements <path> | --prompt "<text>"]
-  ./.ralph/ralph-mode.sh run --requirements <path> --backend <claude|amp|codex> [--max-iterations N] [--max-retries N]
-  ./.ralph/ralph-mode.sh resume --backend <claude|amp|codex> [--max-iterations N] [--max-retries N]
+  ./.ralph/ralph-mode.sh init --backend <claude|codex> [--requirements <path> | --prompt "<text>"]
+  ./.ralph/ralph-mode.sh run --requirements <path> --backend <claude|codex> [--max-iterations N] [--max-retries N]
+  ./.ralph/ralph-mode.sh resume --backend <claude|codex> [--max-iterations N] [--max-retries N]
   ./.ralph/ralph-mode.sh status
   ./.ralph/ralph-mode.sh validate
 
