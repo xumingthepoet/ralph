@@ -71,7 +71,7 @@ jobs_write_task_list_markdown() {
   local out_file="${2:-$TASKS_MD_FILE}"
 
   jq -r '
-    "# Ralph Tasks",
+    "# Tasks",
     "",
     "- Project: " + .project,
     "- Description: " + .description,

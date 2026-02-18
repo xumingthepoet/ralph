@@ -80,10 +80,10 @@ JSON
 
   if [[ ! -f "$TASKS_MD_FILE" ]]; then
     cat > "$TASKS_MD_FILE" <<'MD'
-# Ralph Tasks
+# Tasks
 
 Task plan not initialized yet. Run:
-`./.ralph/ralph-mode.sh run --requirements <path> --backend <backend>`
+`./.ralph/ralph-mode.sh build --requirements <path> --backend <backend>`
 MD
   fi
 

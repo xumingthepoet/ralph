@@ -19,12 +19,18 @@ chmod +x ./.ralph/ralph-mode.sh
 ## Commands
 
 ```bash
-./.ralph/ralph-mode.sh init --backend claude --prompt "Build a tiny CLI feature that prints hello"
-./.ralph/ralph-mode.sh run --requirements ./product-requirement.md --backend claude
+./.ralph/ralph-mode.sh init
+./.ralph/ralph-mode.sh build --backend claude --prompt "Build a tiny CLI feature that prints hello"
 ./.ralph/ralph-mode.sh resume --backend claude
 ./.ralph/ralph-mode.sh status
 ./.ralph/ralph-mode.sh validate
 ```
+
+Command behavior:
+- `init`: setup only (git/bootstrap/runtime files), no AI task generation.
+- `build`: AI task planning only (`--requirements` or `--prompt`), no execution loop.
+- `resume`: execute pending tasks from current `TASKS.json`.
+- `build` is blocked when current task list has unfinished jobs.
 
 `init` bootstrap behavior:
 - If target project root is not a git repository, `init` will run `git init` automatically.

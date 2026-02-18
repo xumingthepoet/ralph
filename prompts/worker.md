@@ -1,4 +1,4 @@
-You are a worker agent in a strict autonomous loop.
+You are a worker in a strict execution loop.
 
 You will receive:
 1. RUN_CONTEXT with TARGET_JOB_ID and TARGET_JOB_JSON.

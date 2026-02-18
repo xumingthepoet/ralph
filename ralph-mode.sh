@@ -21,8 +21,8 @@ source "$RALPH_DIR/lib/learning_guard.sh"
 usage() {
   cat <<'USAGE'
 Usage:
-  ./.ralph/ralph-mode.sh init --backend <claude|codex> [--requirements <path> | --prompt "<text>"]
-  ./.ralph/ralph-mode.sh run --requirements <path> --backend <claude|codex> [--max-iterations N] [--max-retries N]
+  ./.ralph/ralph-mode.sh init
+  ./.ralph/ralph-mode.sh build --backend <claude|codex> [--requirements <path> | --prompt "<text>"]
   ./.ralph/ralph-mode.sh resume --backend <claude|codex> [--max-iterations N] [--max-retries N]
   ./.ralph/ralph-mode.sh status
   ./.ralph/ralph-mode.sh validate
@@ -119,7 +119,7 @@ write_default_agents_file() {
   cat > "$AGENTS_FILE" <<'MD'
 # AGENTS.md
 
-## Ralph Loop Guidance
+## Execution Guidance
 - Follow TASKS.json as the source of truth for pending/complete jobs.
 - Complete one job per iteration.
 - Worker phase must not edit AGENTS.md.
@@ -155,7 +155,7 @@ ensure_runtime_files() {
 
   if (( created_agents == 1 )); then
     git -C "$PROJECT_ROOT" add "$AGENTS_FILE_PATHSPEC"
-    git_commit_if_staged "docs(agents): add baseline harness guidance" || true
+    git_commit_if_staged "docs(agents): add baseline execution guidance" || true
   fi
 }
 
@@ -454,6 +454,30 @@ run_loop() {
 }
 
 cmd_init() {
+  ralph_init_env
+  git_bootstrap_repo_for_init
+  git_require_repo
+  git_ensure_main_branch
+
+  if [[ $# -gt 0 ]]; then
+    case "$1" in
+      -h|--help)
+        usage
+        return 0
+        ;;
+      *)
+        ralph_die "init does not accept backend/prompt/requirements; use build for task generation"
+        ;;
+    esac
+  fi
+
+  ensure_agents_file || true
+  state_init "idle"
+  state_set_current_job ""
+  ralph_log "INFO" "Init finished. No AI task generation was run."
+}
+
+cmd_build() {
   local backend="$DEFAULT_BACKEND"
   local requirements=""
   local prompt_text=""
@@ -478,85 +502,39 @@ cmd_init() {
         return 0
         ;;
       *)
-        ralph_die "Unknown argument for init: $1"
+        ralph_die "Unknown argument for build: $1"
         ;;
     esac
   done
 
-  ralph_init_env
-  git_bootstrap_repo_for_init
-  ensure_baseline "$backend"
-
   if [[ -n "$requirements" && -n "$prompt_text" ]]; then
-    ralph_die "init accepts only one source: --requirements or --prompt"
+    ralph_die "build accepts only one source: --requirements or --prompt"
   fi
 
   if [[ -z "$requirements" && -z "$prompt_text" ]]; then
-    ralph_die "init requires --requirements <path> or --prompt \"<text>\""
+    ralph_die "build requires --requirements <path> or --prompt \"<text>\""
+  fi
+
+  ensure_baseline "$backend"
+
+  if jobs_validate_structure "$JOBS_FILE" && [[ "$(jobs_total_count)" != "0" ]]; then
+    if ! jobs_all_passed; then
+      ralph_die "Cannot build new tasks: existing TASKS.json has unfinished jobs. Finish them before replacing task list."
+    fi
+    ralph_log "INFO" "Existing task list is fully complete. Building a replacement task list."
   fi
 
   if [[ -n "$prompt_text" ]]; then
-    requirements_from_prompt="$(mktemp "$TMP_DIR/init-prompt.XXXXXX")"
+    requirements_from_prompt="$(mktemp "$TMP_DIR/build-prompt.XXXXXX")"
     printf '%s\n' "$prompt_text" > "$requirements_from_prompt"
     requirements="$requirements_from_prompt"
-    ralph_log "INFO" "Initializing jobs from inline prompt text"
+    ralph_log "INFO" "Building tasks from inline prompt text"
   fi
 
   initialize_jobs "$requirements" "$backend"
   state_set_status "idle"
   state_set_current_job ""
-  ralph_log "INFO" "Init finished. Use resume/run to execute tasks."
-}
-
-cmd_run() {
-  local backend="$DEFAULT_BACKEND"
-  local requirements=""
-  local max_iterations="$DEFAULT_MAX_ITERATIONS"
-  local max_retries="$DEFAULT_MAX_RETRIES"
-
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --requirements)
-        requirements="$2"
-        shift 2
-        ;;
-      --backend)
-        backend="$2"
-        shift 2
-        ;;
-      --max-iterations)
-        max_iterations="$2"
-        shift 2
-        ;;
-      --max-retries)
-        max_retries="$2"
-        shift 2
-        ;;
-      -h|--help)
-        usage
-        return 0
-        ;;
-      *)
-        ralph_die "Unknown argument for run: $1"
-        ;;
-    esac
-  done
-
-  [[ -n "$requirements" ]] || ralph_die "run requires --requirements <path>"
-
-  ensure_baseline "$backend"
-
-  if ! jobs_validate_structure "$JOBS_FILE"; then
-    ralph_log "WARN" "Existing TASKS.json is invalid or empty; re-initializing"
-    initialize_jobs "$requirements" "$backend"
-  elif [[ "$(jobs_total_count)" == "0" ]]; then
-    initialize_jobs "$requirements" "$backend"
-  else
-    ralph_log "INFO" "TASKS.json already exists; skipping initializer"
-    ensure_runtime_files
-  fi
-
-  run_loop "$backend" "$max_iterations" "$max_retries"
+  ralph_log "INFO" "Build finished. Use resume to execute tasks."
 }
 
 cmd_resume() {
@@ -610,8 +588,8 @@ main() {
     init)
       cmd_init "$@"
       ;;
-    run)
-      cmd_run "$@"
+    build)
+      cmd_build "$@"
       ;;
     resume)
       cmd_resume "$@"
