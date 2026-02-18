@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Run Report",
+  "type": "object",
+  "required": ["status", "job_id", "summary", "checks_run", "checks_result", "next_action"],
+  "properties": {
+    "status": { "type": "string", "enum": ["SUCCESS", "RETRYABLE", "BLOCKED", "FATAL"] },
+    "job_id": { "type": "string", "pattern": "^J-[0-9]{3}$" },
+    "summary": { "type": "string", "minLength": 1 },
+    "checks_run": { "type": "string", "minLength": 1 },
+    "checks_result": { "type": "string", "enum": ["PASS", "FAIL"] },
+    "next_action": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

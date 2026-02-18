@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Learning Report",
+  "type": "object",
+  "required": ["scope", "job_id", "decision", "files_touched", "rationale"],
+  "properties": {
+    "scope": { "type": "string", "enum": ["JOB", "FINAL"] },
+    "job_id": { "type": "string", "pattern": "^(J-[0-9]{3}|FINAL)$" },
+    "decision": { "type": "string", "enum": ["UPDATE_APPLIED", "NO_UPDATE"] },
+    "files_touched": { "type": "string", "minLength": 1 },
+    "rationale": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}
