@@ -21,6 +21,7 @@ source "$RALPH_DIR/lib/learning_guard.sh"
 usage() {
   cat <<'USAGE'
 Usage:
+  ./.ralph/ralph-mode.sh init --backend <claude|amp|codex> [--requirements <path> | --prompt "<text>"]
   ./.ralph/ralph-mode.sh run --requirements <path> --backend <claude|amp|codex> [--max-iterations N] [--max-retries N]
   ./.ralph/ralph-mode.sh resume --backend <claude|amp|codex> [--max-iterations N] [--max-retries N]
   ./.ralph/ralph-mode.sh status
@@ -456,6 +457,59 @@ run_loop() {
   ralph_die "Reached max iterations ($max_iterations) with pending jobs remaining"
 }
 
+cmd_init() {
+  local backend="$DEFAULT_BACKEND"
+  local requirements=""
+  local prompt_text=""
+  local requirements_from_prompt=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --requirements)
+        requirements="$2"
+        shift 2
+        ;;
+      --prompt)
+        prompt_text="$2"
+        shift 2
+        ;;
+      --backend)
+        backend="$2"
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        return 0
+        ;;
+      *)
+        ralph_die "Unknown argument for init: $1"
+        ;;
+    esac
+  done
+
+  ensure_baseline "$backend"
+
+  if [[ -n "$requirements" && -n "$prompt_text" ]]; then
+    ralph_die "init accepts only one source: --requirements or --prompt"
+  fi
+
+  if [[ -z "$requirements" && -z "$prompt_text" ]]; then
+    ralph_die "init requires --requirements <path> or --prompt \"<text>\""
+  fi
+
+  if [[ -n "$prompt_text" ]]; then
+    requirements_from_prompt="$(mktemp "$TMP_DIR/init-prompt.XXXXXX")"
+    printf '%s\n' "$prompt_text" > "$requirements_from_prompt"
+    requirements="$requirements_from_prompt"
+    ralph_log "INFO" "Initializing jobs from inline prompt text"
+  fi
+
+  initialize_jobs "$requirements" "$backend"
+  state_set_status "idle"
+  state_set_current_job ""
+  ralph_log "INFO" "Init finished. Use resume/run to execute tasks."
+}
+
 cmd_run() {
   local backend="$DEFAULT_BACKEND"
   local requirements=""
@@ -555,6 +609,9 @@ main() {
   shift || true
 
   case "$cmd" in
+    init)
+      cmd_init "$@"
+      ;;
     run)
       cmd_run "$@"
       ;;

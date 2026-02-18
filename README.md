@@ -19,6 +19,7 @@ chmod +x ./.ralph/ralph-mode.sh
 ## Commands
 
 ```bash
+./.ralph/ralph-mode.sh init --backend claude --prompt "Build a tiny CLI feature that prints hello"
 ./.ralph/ralph-mode.sh run --requirements ./product-requirement.md --backend claude
 ./.ralph/ralph-mode.sh resume --backend claude
 ./.ralph/ralph-mode.sh status
