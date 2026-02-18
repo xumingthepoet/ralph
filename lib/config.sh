@@ -72,7 +72,6 @@ ralph_init_env() {
     cat > "$JOBS_FILE" <<'JSON'
 {
   "project": "",
-  "branchName": "",
   "description": "",
   "jobs": []
 }

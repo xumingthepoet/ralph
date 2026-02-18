@@ -37,6 +37,7 @@ ensure_baseline() {
 
   ralph_init_env
   git_require_repo
+  git_ensure_main_branch
   git_require_clean_start
   ralph_require_cmd jq
   runner_validate_backend "$backend"
@@ -89,18 +90,18 @@ run_validate() {
 run_status() {
   ralph_init_env
 
-  local status pending total iteration branch current_job
+  local status pending total iteration current_job current_branch
   status="$(state_status)"
   pending="$(jobs_pending_count)"
   total="$(jobs_total_count)"
   iteration="$(jq -r '.current_iteration' "$RUN_STATE_FILE")"
   current_job="$(jq -r '.current_job_id' "$RUN_STATE_FILE")"
-  branch="$(jq -r '.branchName' "$JOBS_FILE")"
+  current_branch="$(git_current_branch 2>/dev/null || echo "<detached-or-unborn>")"
 
   cat <<STATUS
 Ralph status
 - Project root: $PROJECT_ROOT
-- Branch target: ${branch:-<unset>}
+- Git branch: ${current_branch}
 - Run status: $status
 - Iteration: $iteration
 - Current job: ${current_job:-<none>}
@@ -194,11 +195,6 @@ initialize_jobs() {
   cp "$candidate_jobs" "$JOBS_FILE"
   sync_tasks_markdown
 
-  local branch
-  branch="$(jq -r '.branchName' "$JOBS_FILE")"
-  [[ "$branch" =~ ^ralph/[a-z0-9-]+$ ]] || ralph_die "Invalid branchName in jobs.json: $branch"
-
-  git_checkout_or_create_branch "$branch"
   ensure_agents_file || true
 
   git -C "$PROJECT_ROOT" add "$JOBS_FILE_PATHSPEC" "$TASKS_MD_FILE_PATHSPEC" "$AGENTS_FILE_PATHSPEC" "$PROJECT_GITIGNORE_PATHSPEC"

@@ -43,44 +43,39 @@ git_bootstrap_repo_for_init() {
   git_ensure_harness_ignore
 }
 
-git_default_base_branch() {
-  if ! git -C "$PROJECT_ROOT" rev-parse --verify HEAD >/dev/null 2>&1; then
-    echo ""
-    return
+git_ensure_main_branch() {
+  local current
+  current="$(git -C "$PROJECT_ROOT" branch --show-current || true)"
+
+  if [[ -z "$current" ]]; then
+    # Unborn branch repo: force HEAD to main.
+    git -C "$PROJECT_ROOT" symbolic-ref HEAD refs/heads/main >/dev/null 2>&1 || true
+    current="$(git -C "$PROJECT_ROOT" branch --show-current || true)"
   fi
 
-  if git -C "$PROJECT_ROOT" show-ref --verify --quiet refs/heads/main; then
-    echo "main"
-    return
+  if [[ "$current" == "main" ]]; then
+    return 0
   fi
 
-  if git -C "$PROJECT_ROOT" show-ref --verify --quiet refs/heads/master; then
-    echo "master"
-    return
+  if [[ "$current" == "master" ]]; then
+    if git -C "$PROJECT_ROOT" show-ref --verify --quiet refs/heads/main; then
+      git -C "$PROJECT_ROOT" checkout main >/dev/null
+      return 0
+    fi
+
+    # Support both unborn repos and repos with existing commits.
+    git -C "$PROJECT_ROOT" symbolic-ref HEAD refs/heads/main >/dev/null 2>&1 || true
+    if [[ "$(git -C "$PROJECT_ROOT" branch --show-current || true)" == "main" ]]; then
+      return 0
+    fi
+
+    git -C "$PROJECT_ROOT" branch -m master main >/dev/null 2>&1 || true
+    if [[ "$(git -C "$PROJECT_ROOT" branch --show-current || true)" == "main" ]]; then
+      return 0
+    fi
   fi
 
-  git -C "$PROJECT_ROOT" branch --show-current
-}
-
-git_checkout_or_create_branch() {
-  local branch="$1"
-  [[ -n "$branch" ]] || ralph_die "Branch name is empty"
-
-  if git -C "$PROJECT_ROOT" show-ref --verify --quiet "refs/heads/$branch"; then
-    ralph_log "INFO" "Checking out existing branch: $branch"
-    git -C "$PROJECT_ROOT" checkout "$branch" >/dev/null
-    return
-  fi
-
-  local base
-  base="$(git_default_base_branch)"
-  ralph_log "INFO" "Creating branch '$branch' from '$base'"
-
-  if [[ -n "$base" ]]; then
-    git -C "$PROJECT_ROOT" checkout -b "$branch" "$base" >/dev/null
-  else
-    git -C "$PROJECT_ROOT" checkout -b "$branch" >/dev/null
-  fi
+  ralph_die "This harness must run on branch 'main'. Current branch: ${current:-<detached>}"
 }
 
 git_current_branch() {

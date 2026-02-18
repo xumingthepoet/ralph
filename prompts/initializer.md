@@ -10,7 +10,6 @@ Hard rules:
 4. The JSON shape must be:
 {
   "project": string,
-  "branchName": string,
   "description": string,
   "jobs": [
     {
@@ -31,9 +30,9 @@ Planning requirements:
 2. Keep each job small enough for one coding session.
 3. Every step must be concrete and verifiable.
 4. Use sequential IDs J-001, J-002, ...
-5. branchName must be ralph/<feature-kebab-case>.
-6. priorities must be ascending in listed order.
-7. All jobs must start with passes=false.
+5. priorities must be ascending in listed order.
+6. All jobs must start with passes=false.
+7. Do not include branchName; harness always runs on main.
 
 Output format:
 <JOBS_JSON>

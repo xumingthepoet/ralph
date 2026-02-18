@@ -7,7 +7,6 @@ jobs_validate_structure() {
   jq -e '
     type == "object" and
     (.project | type == "string") and
-    (.branchName | type == "string") and
     (.description | type == "string") and
     (.jobs | type == "array" and length > 0) and
     ([.jobs[] |
@@ -27,10 +26,6 @@ jobs_validate_structure() {
 jobs_validate_priority_order() {
   local file="$1"
   jq -e '(.jobs | map(.priority)) == ((.jobs | map(.priority)) | sort)' "$file" >/dev/null
-}
-
-jobs_get_branch() {
-  jq -r '.branchName' "$JOBS_FILE"
 }
 
 jobs_next_pending_id() {
@@ -79,7 +74,6 @@ jobs_write_task_list_markdown() {
     "# Ralph Tasks",
     "",
     "- Project: " + .project,
-    "- Branch: " + .branchName,
     "- Description: " + .description,
     "",
     "## Jobs",

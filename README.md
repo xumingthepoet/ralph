@@ -36,7 +36,7 @@ Options:
 
 Important:
 - Each worker attempt performs `git reset --hard HEAD` and `git clean -fd`.
-- Run this only on a branch/worktree where dropping local uncommitted changes is acceptable.
+- Harness runs only on `main`. Do not use feature branches with this harness.
 
 ## Backends
 

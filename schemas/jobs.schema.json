@@ -2,10 +2,9 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Ralph Jobs",
   "type": "object",
-  "required": ["project", "branchName", "description", "jobs"],
+  "required": ["project", "description", "jobs"],
   "properties": {
     "project": { "type": "string" },
-    "branchName": { "type": "string", "pattern": "^ralph/[a-z0-9-]+$" },
     "description": { "type": "string" },
     "jobs": {
       "type": "array",
